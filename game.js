@@ -8,7 +8,7 @@ const ROUNDS = [
   { name: 'One word', how: 'Say just one word as your clue. You can repeat it.' },
   { name: 'Charades', how: 'Act it out. No talking or sounds.' },
 ];
-const DEFAULTS = { play: 'own', turn: 45, words: 0, writing: 60, teams: 2, pick: 'self' };
+const DEFAULTS = { play: 'own', turn: 45, words: 0, writing: 60, teams: 2, pick: 'self', repeats: false };
 const KEEP_GOING = 3000;   // less leftover time than this isn't worth carrying into the next round
 
 class GameError extends Error {}
@@ -99,9 +99,9 @@ function draw(room) {
 }
 
 function startPlaying(room) {
-  // The same word written by two people only goes in once.
+  // Unless the host allows repeats, the same word written by two people only goes in once.
   const seen = new Set();
-  room.words = room.words.filter(w => { const k = w.text.toLowerCase(); return !seen.has(k) && seen.add(k); });
+  if (!room.opts.repeats) room.words = room.words.filter(w => { const k = w.text.toLowerCase(); return !seen.has(k) && seen.add(k); });
   need(room.words.length >= 2, 'Add a few more words first.');
   room.writeEnds = 0;
   room.phase = paper(room) ? 'print' : 'ready';
@@ -138,6 +138,7 @@ const actions = {
       writing: whole(body.writing, 0, 900, 'Writing time can be up to 900 seconds.'),
       teams: whole(body.teams, 2, TEAM_NAMES.length, 'Pick 2 to 6 teams.'),
       pick: ['self', 'host', 'shuffle'].includes(body.pick) ? body.pick : 'self',
+      repeats: body.repeats === true,
     };
     setTeams(room, room.opts.teams);
     if (room.opts.pick === 'shuffle') for (const p of room.players) if (!p.team) p.team = smallest(room).id;
