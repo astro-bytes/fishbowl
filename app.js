@@ -248,6 +248,15 @@ function render() {
 // ---- Score sheet, rules and setup ----
 function drawSheet() {
   const s = state, sum = t => t.scores.reduce((a, b) => a + b, 0), top = Math.max(...s.teams.map(sum)), mine = s.players.find(p => p.id === s.me)?.team;
+  // How many words each person's team guessed from their clues.
+  const givers = s.players.filter(p => p.clues != null).sort((a, b) => b.clues - a.clues);
+  if (!$('givers')) { const h = el('h2', 'Best clue givers'), ul = el('ul', null, 'ladder'); h.id = 'giversTitle'; ul.id = 'givers'; $('sheetTable').after(h, ul); }
+  $('giversTitle').hidden = !givers.length;
+  $('givers').replaceChildren(...givers.map(p => {
+    const place = givers.findIndex(x => x.clues === p.clues) + 1, li = el('li', null, `${place === 1 && p.clues ? 'lead ' : ''}${p.id === s.me ? 'me' : ''}`), top = el('div', null, 'top');
+    top.append(el('span', place, 'rank'), el('b', nameOf(s, p)), el('span', s.teams.find(t => t.id === p.team)?.name || '', 'sub'), el('span', plural(p.clues, 'word'), 'pts'));
+    li.append(top); return li;
+  }));
   $('sheetTable').style.setProperty('--label', '84px');
   sheetGrid('', s.teams.map(t => ({ name: t.name, me: t.id === mine, total: sum(t), lead: top > 0 && sum(t) === top })), Game.ROUNDS.map((r, i) => {
     const best = Math.max(...s.teams.map(t => t.scores[i]));

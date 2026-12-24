@@ -133,7 +133,7 @@ function tick(room, now = Date.now()) {
   return false;
 }
 
-const snapshot = room => JSON.stringify({ round: room.round, bowl: room.bowl, side: room.side, up: room.up, carry: room.carry, turn: room.turn, teams: room.teams });
+const snapshot = room => JSON.stringify({ round: room.round, bowl: room.bowl, side: room.side, up: room.up, carry: room.carry, turn: room.turn, teams: room.teams, clues: room.clues || {} });
 
 const actions = {
   setup(room, me, body) {
@@ -269,6 +269,8 @@ const actions = {
     const t = room.turn, p = giver(room), team = (p && teamOf(room, p)) || room.teams[room.side];
     team.scores[room.round - 1] += paper(room) ? t.count : t.got.length;
     const done = paper(room) ? t.empty : !room.bowl.length;
+    const words = paper(room) ? t.count : t.got.length;
+    if (p) room.clues = { ...room.clues, [p.id]: (room.clues?.[p.id] || 0) + words };
     room.recent = { last: t.word || t.got.at(-1), seen: [...t.skipped, ...(t.back || [])] };
     room.turn = null; room.carry = 0;
     if (done && room.round === ROUNDS.length) { room.phase = 'over'; return; }
@@ -307,7 +309,7 @@ const actions = {
     need(room.phase === 'over', 'The game is still going.');
     for (const p of room.players) p.ready = false;
     for (const t of room.teams) Object.assign(t, { scores: [0, 0, 0], next: 0 });
-    Object.assign(room, { gameId: newId(), phase: 'lobby', words: [], bowl: [], round: 0, side: 0, up: null, carry: 0, turn: null, before: null, recent: null });
+    Object.assign(room, { gameId: newId(), phase: 'lobby', words: [], bowl: [], round: 0, side: 0, up: null, carry: 0, turn: null, before: null, recent: null, clues: {} });
   },
 };
 
@@ -335,7 +337,7 @@ function view(room, me) {
     teams: room.teams.map(team => ({ id: team.id, name: team.name, scores: team.scores, score: live(team), won: over && total(team) === top })),
     sides: room.teams.map(team => ({ name: team.name, score: total(team) })),
     players: room.players.map(p => ({
-      id: p.id, name: p.name, online: p.online, noPhone: !!p.noPhone, team: p.team, ready: p.ready, count: room.words.filter(w => w.by === p.id).length,
+      id: p.id, name: p.name, online: p.online, noPhone: !!p.noPhone, team: p.team, ready: p.ready, clues: room.clues?.[p.id] ?? null, count: room.words.filter(w => w.by === p.id).length,
       words: room.phase === 'write' && (p.id === me.id || (host && p.noPhone)) ? wrote(p) : null,
     })),
   };
