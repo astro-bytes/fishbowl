@@ -98,6 +98,15 @@ function draw(room) {
   t.word = pool.length ? pool[random(pool.length)] : null;
 }
 
+// The first word of a turn is never the one the last team was just on, or one they skipped, as long as
+// there's something else in the bowl. Compares the words themselves, since the host can allow repeats.
+function firstDraw(room) {
+  const { last, seen = [] } = room.recent || {}, key = id => room.words.find(w => w.id === id)?.text.toLowerCase();
+  const without = ids => { const words = ids.map(key); return room.bowl.filter(id => !words.includes(key(id))); };
+  const pool = [without([last, ...seen]), without([last]), room.bowl].find(p => p.length);
+  room.turn.word = pool[random(pool.length)];
+}
+
 function startPlaying(room) {
   // Unless the host allows repeats, the same word written by two people only goes in once.
   const seen = new Set();
@@ -204,7 +213,7 @@ const actions = {
     room.before = null;
     room.turn = { word: null, got: [], skipped: [], ends: Date.now() + time, left: time, paused: false, count: 0, empty: false };
     room.phase = 'turn';
-    if (!paper(room)) draw(room);
+    if (!paper(room)) firstDraw(room);
   },
   got(room, me, body) {
     need(room.phase === 'turn' && !room.turn.paused && body.word === room.turn.word, 'Too late for that word.');
@@ -260,6 +269,7 @@ const actions = {
     const t = room.turn, p = giver(room), team = (p && teamOf(room, p)) || room.teams[room.side];
     team.scores[room.round - 1] += paper(room) ? t.count : t.got.length;
     const done = paper(room) ? t.empty : !room.bowl.length;
+    room.recent = { last: t.word || t.got.at(-1), seen: [...t.skipped, ...(t.back || [])] };
     room.turn = null; room.carry = 0;
     if (done && room.round === ROUNDS.length) { room.phase = 'over'; return; }
     room.phase = 'ready';
@@ -297,7 +307,7 @@ const actions = {
     need(room.phase === 'over', 'The game is still going.');
     for (const p of room.players) p.ready = false;
     for (const t of room.teams) Object.assign(t, { scores: [0, 0, 0], next: 0 });
-    Object.assign(room, { gameId: newId(), phase: 'lobby', words: [], bowl: [], round: 0, side: 0, up: null, carry: 0, turn: null, before: null });
+    Object.assign(room, { gameId: newId(), phase: 'lobby', words: [], bowl: [], round: 0, side: 0, up: null, carry: 0, turn: null, before: null, recent: null });
   },
 };
 
