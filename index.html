@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#a93608">
+<title>Fishbowl</title>
+<meta name="author" content="Astrobytes">
+<meta name="description" content="The party guessing game: everyone adds secret words, then teams describe them, say one word and act them out. Your phones are the bowl, the timer and the scoreboard.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fishbowl">
+<meta property="og:title" content="Fishbowl">
+<meta property="og:description" content="The party guessing game: everyone adds secret words, then teams describe them, say one word and act them out. Your phones are the bowl, the timer and the scoreboard.">
+<meta property="og:image" content="https://astro-bytes.github.io/fishbowl/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A goldfish in a bowl of paper slips beside the words Fishbowl">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fishbowl">
+<link rel="stylesheet" href="style.css">
+<style>
+:root{--main:#a93608;--deep:#7a2504;--gold:#ffd966;--ink:#3a1200;--soft:#ffe1d0}
+.team{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:14px;background:var(--deep);font-size:15px;line-height:1.3}
+.team.mine{box-shadow:inset 0 0 0 2px #fff}
+.team.done{background:var(--gold);color:var(--ink)}
+.team.whole{grid-column:1/-1}
+.team .top{display:flex;align-items:baseline;gap:8px}
+.team .top .n{flex:1;display:block;font-weight:800;font-size:17px;overflow-wrap:anywhere}
+.team .top b{font-size:24px;line-height:1.1}
+.team button{min-height:42px;padding:4px 10px;border-radius:10px;font-size:15px;margin-top:4px}
+.team .person{background:var(--main);color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;text-align:left;font-weight:600;line-height:1.2}
+.team .person[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+.team .name{overflow-wrap:anywhere}
+.team .link{margin:0;padding:0;background:none;min-height:36px;align-self:flex-start;color:inherit}
+.team .up{font-weight:800;text-decoration:underline}
+#clock{font-size:58px;line-height:1}
+#clock.low{color:var(--gold)}
+.stats{align-items:center}
+#who{text-align:center;font-size:18px;font-weight:700;margin:6px 0 2px}
+#how{text-align:center;margin:0 0 8px;color:var(--soft)}
+#wordBox{background:#fff;color:var(--ink);border-radius:20px;min-height:130px;display:grid;place-items:center;text-align:center;padding:14px;font-size:32px;line-height:1.15;font-weight:900;overflow-wrap:anywhere;margin-bottom:8px}
+#gotIt{font-size:26px;min-height:84px;border-radius:20px}
+.big{font-size:20px;min-height:60px;border-radius:18px}
+#turnRow{margin-top:8px}
+.words{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.words li{display:flex;align-items:center;gap:8px;background:var(--deep);border-radius:12px;padding:2px 4px 2px 14px;overflow-wrap:anywhere}
+.words li span{flex:1}
+.words li button{width:auto;min-height:44px;padding:0 12px;border-radius:10px;font-size:15px;flex:none}
+.words li .x{width:44px;padding:0;background:none;color:#fff}
+.words .no span{opacity:.75}
+.addWord{display:flex;gap:10px}
+.addWord button{width:84px;flex:none}
+#countRow{display:flex;align-items:center;gap:14px;justify-content:center;margin:6px 0 10px}
+#countRow b{font-size:54px;line-height:1;min-width:76px;text-align:center}
+#countRow button{width:64px;min-height:64px;font-size:30px;padding:0}
+.quick{display:flex;gap:6px;margin-top:6px}
+.quick button{min-height:44px;font-size:16px;padding:0}
+#slips{display:none}
+@media print{
+ body>*{display:none!important}
+ #slips{display:grid!important;grid-template-columns:repeat(3,1fr);color:#000;background:#fff}
+ #slips div{border:1px dashed #777;min-height:24mm;display:grid;place-items:center;text-align:center;padding:3mm;font:700 14pt/1.2 system-ui,sans-serif;break-inside:avoid;overflow-wrap:anywhere}
+ body,html{background:#fff}
+}
+</style>
+</head>
+<body>
+<div id="offline" hidden><span id="offlineText" role="status"></span><button id="reconnect">Reconnect</button></div>
+<main>
+  <section id="home">
+    <h1>Fishbowl</h1>
+    <p>Fill the bowl with secret words. Describe them, say one word, then act them out.</p>
+    <button id="resume" class="gold" hidden>Resume your game</button>
+    <button id="rejoin" class="gold" hidden></button>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="16" autocomplete="nickname">
+    <form id="joinForm">
+      <label for="joinCode">Game code</label>
+      <div class="row">
+        <input id="joinCode" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false">
+        <button class="gold">Join game</button>
+      </div>
+    </form>
+    <form id="createForm" class="box">
+      <h2 style="margin-top:0">Or start a new game</h2>
+      <p style="margin:0">You'll be the host and pick the setup next. You can play too. The game runs on this phone, so keep this page open.</p>
+      <button style="margin-top:16px">Create game</button>
+    </form>
+    <div class="links"><button class="link openHelp">How to host and play</button><button id="openHistory" class="link" hidden>Past games</button></div>
+    <footer>
+      <p>Made by Astrobytes</p>
+      <p>&copy; 2026 Astrobytes. All rights reserved.</p>
+      <nav aria-label="Legal"><a href="terms.html">Terms and Conditions</a><a href="privacy.html">Privacy Policy</a></nav>
+    </footer>
+  </section>
+
+  <section id="history" hidden>
+    <div class="bar"><button id="closeHistory" aria-label="Close past games">✕</button><h1>Past games</h1></div>
+    <div id="pastList"></div>
+    <p style="margin-top:14px;color:var(--soft)">Saved only on this phone, in this browser. Up to 30 games are kept.</p>
+  </section>
+
+  <header id="bar" hidden>
+    <button id="leave" aria-label="Leave game">✕</button>
+    <h1 id="title"></h1>
+    <button id="undo">Undo</button>
+  </header>
+
+  <section id="lobby" hidden>
+    <div id="invite" class="box">
+      <div id="qr"></div>
+      <div><p>To join, scan this or go to <b id="addr"></b></p><div id="code"></div></div>
+    </div>
+    <div class="row"><button id="share">Share invite</button><button id="start" class="gold">Start game</button></div>
+    <p id="setupLine"></p>
+    <button id="openSetup" class="link">Change setup</button>
+    <p id="lobbyWait" style="margin-top:12px">Waiting for the host to start.</p>
+    <button id="shuffle" class="link">Shuffle teams</button>
+  </section>
+
+  <section id="game" hidden>
+    <div id="write">
+      <div class="stats"><div><span>Your words</span><b id="myCount"></b></div><div><span id="writeLabel"></span><b id="writeClock" class="big" style="min-height:0"></b></div><div><span>In the bowl</span><b id="allCount"></b></div></div>
+      <p id="writeHow" style="margin:6px 0 8px;text-align:center"></p>
+      <form id="myForm" class="addWord"><input id="myWord" maxlength="40" autocomplete="off" placeholder="Word or phrase" aria-label="Word or phrase" enterkeyhint="done"><button class="gold">Add</button></form>
+      <button id="writeDone" style="margin-top:8px"></button>
+      <button id="closeWriting" class="link">Close writing for everyone</button>
+      <ul id="myWords" class="words"></ul>
+    </div>
+    <div id="print">
+      <h2 id="printTitle"></h2>
+      <p id="printText"></p>
+      <button id="printGo" class="gold">Print the slips</button>
+      <button id="printDone" style="margin-top:8px">The bowl is ready</button>
+    </div>
+    <div id="playing">
+      <div class="stats"><div><span>This turn</span><b id="turnCount"></b></div><div><b id="clock" role="timer"></b></div><div><span id="bowlLabel">In the bowl</span><b id="bowlCount"></b></div></div>
+      <p id="who" role="status"></p>
+      <p id="how"></p>
+      <div id="wordBox"></div>
+      <button id="gotIt" class="gold">Got it!</button>
+      <button id="begin" class="gold big">Start</button>
+      <button id="empty" class="gold big">The bowl is empty</button>
+      <div id="turnRow" class="row"><button id="skip">Skip</button><button id="pause"></button></div>
+      <div id="countRow"><button id="fewer" aria-label="One fewer">−</button><b id="slipCount"></b><button id="more" aria-label="One more">+</button></div>
+      <label id="emptyBox" class="check"><input type="checkbox" id="isEmpty"><span>The bowl is empty<small>This ends the round</small></span></label>
+      <ul id="gotList" class="words"></ul>
+      <button id="commit" class="gold big" style="margin-top:8px"></button>
+      <button id="pass" class="link">Let a teammate go instead</button>
+    </div>
+    <div id="endButtons" class="row"><button id="again" class="gold">Play again</button><button id="save">Save scores</button></div>
+  </section>
+
+  <section id="table" hidden>
+    <div class="listHead"><h2 id="listTitle">Players</h2><span id="tally"></span></div>
+    <ol id="players"></ol>
+    <p id="editHint" style="margin-top:10px" hidden>Tap a name to move them to another team or take them out.</p>
+
+    <form id="addForm" hidden>
+      <label for="addName">Add someone without a phone</label>
+      <div class="row"><input id="addName" maxlength="16" autocomplete="off" placeholder="Their name"><button>Add</button></div>
+      <p style="margin-top:8px">They can guess and use this phone when it's their turn.</p>
+    </form>
+    <button id="done" class="gold" hidden>Done</button>
+    <div class="links">
+      <button id="edit" class="link">Players</button>
+      <button id="openSheet" class="link">Score sheet</button>
+      <button id="openRules" class="link">Rules</button>
+      <button class="link openHelp">Help</button>
+    </div>
+    <p id="gameCode">Join code <b></b></p>
+  </section>
+</main>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="helpTitle">How to play</h1></div>
+  <h2>If you're hosting</h2>
+  <ol>
+    <li>Type your name and tap <b>Create game</b>.</li>
+    <li>Tap <b>Change setup</b> to pick how the bowl works, the times, word limits and teams.</li>
+    <li>Show people the QR code, or share the joining steps below.</li>
+    <li>Sort out the teams. Tap a name to move someone.</li>
+    <li>Tap <b>Start game</b>. Everyone adds words on their own phone.</li>
+    <li>For a paper bowl, print the slips and cut them out.</li>
+    <li>If someone needs a break, tap <b>Let a teammate go instead</b>.</li>
+  </ol>
+  <p>The game runs on your phone, so keep this page open and your phone charged. If it closes, open the site again and tap <b>Resume your game</b>.</p>
+  <h2>If you're joining</h2>
+  <ol>
+    <li>Get on the same Wi-Fi as the host.</li>
+    <li>Scan the host's QR code or open their link.</li>
+    <li>Type your name and tap <b>Join game</b>. If your phone asks about local network access, tap <b>Allow</b>.</li>
+  </ol>
+  <button id="shareSteps" class="gold">Share joining steps</button>
+  <h2>Playing</h2>
+  <ol>
+    <li>Pick your team if the host lets you, then add your secret words.</li>
+    <li><b>Round 1:</b> describe the word. <b>Round 2:</b> say just one word. <b>Round 3:</b> act it out.</li>
+    <li>When you're up, tap <b>Start</b>. Tap <b>Got it!</b> for each word your team guesses, or <b>Skip</b> to put it back.</li>
+    <li>After your turn, fix any mistakes and tap <b>Next team</b>.</li>
+    <li>When the bowl is empty, all the words go back in for the next round. Most points wins.</li>
+  </ol>
+  <p>Once you're in a game, tap <b>Rules</b> for a quick guide to the setup your host picked.</p>
+</dialog>
+<dialog id="rules" aria-labelledby="rulesTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="rulesTitle">Rules</h1></div>
+  <div id="rulesBody"></div>
+</dialog>
+<dialog id="setup" aria-labelledby="setupTitle">
+  <div class="bar"><button aria-label="Close without saving">✕</button><h1 id="setupTitle">Setup</h1></div>
+  <form id="setupForm">
+    <label for="play">How to play</label>
+    <select id="play"><option value="own">Own phones</option><option value="pass">Pass the host's phone</option><option value="paper">Paper bowl</option></select>
+    <p id="playAbout" style="margin:6px 0 0;color:var(--soft)"></p>
+    <label for="turn">Seconds per turn</label>
+    <input id="turn" inputmode="numeric" maxlength="3" autocomplete="off">
+    <div class="quick" data-for="turn"><button type="button">30</button><button type="button">45</button><button type="button">60</button></div>
+    <label for="words">Words each</label>
+    <input id="words" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="No limit">
+    <div class="quick" data-for="words"><button type="button">3</button><button type="button">5</button><button type="button" data-value="">No limit</button></div>
+    <label for="writing">Seconds to write words</label>
+    <input id="writing" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="No limit">
+    <div class="quick" data-for="writing"><button type="button">60</button><button type="button">120</button><button type="button" data-value="">No limit</button></div>
+    <label for="teams">Teams</label>
+    <select id="teams"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+    <label for="pickBy">Who picks teams</label>
+    <select id="pickBy"><option value="self">Players pick</option><option value="host">Host picks</option><option value="shuffle">App picks</option></select>
+    <button class="gold" style="margin-top:14px">Use this setup</button>
+  </form>
+</dialog>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="sheetTitle">Score sheet</h1></div>
+  <table id="sheetTable"></table>
+
+</dialog>
+<dialog id="theirs" aria-labelledby="theirsTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="theirsTitle"></h1></div>
+  <p style="margin:8px 0">Hand them this phone to add their words.</p>
+  <form id="theirForm" class="addWord"><input id="theirWord" maxlength="40" autocomplete="off" placeholder="Word or phrase" aria-label="Word or phrase"><button class="gold">Add</button></form>
+  <ul id="theirWords" class="words"></ul>
+</dialog>
+<dialog id="rename" aria-labelledby="renameTitle">
+  <div class="bar"><button aria-label="Close without saving">✕</button><h1 id="renameTitle">Team name</h1></div>
+  <form id="renameForm"><label for="teamName">Name</label><input id="teamName" maxlength="16" autocomplete="off"><button class="gold" style="margin-top:12px">Save name</button></form>
+</dialog>
+<div id="slips"></div>
+<div id="err" role="alert" hidden></div>
+
+<script src="qrcode.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="game.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
