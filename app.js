@@ -176,8 +176,8 @@ function drawTurn(s, me) {
   $('gotList').hidden = !review || paper;
   if (review && !paper) $('gotList').replaceChildren(...[...s.turn.got.map(w => ({ ...w, got: true })), ...s.turn.missed].map(w => {
     const li = el('li', null, w.got ? '' : 'no');
-    li.append(el('span', `${w.got ? '✓' : '✕'} ${w.text}`));
-    if (control) { const b = el('button', w.got ? "Didn't get it" : 'Got it'); b.dataset.word = w.id; b.setAttribute('aria-label', `${b.textContent}: ${w.text}`); li.append(b); }
+    li.append(el('span', `${w.got ? '✓' : '✕'} ${(w.text ?? 'The last word')}`));
+    if (control) { const b = el('button', w.got ? "Didn't get it" : 'Got it'); b.dataset.word = w.id; b.setAttribute('aria-label', `${b.textContent}: ${(w.text ?? 'The last word')}`); li.append(b); }
     else li.style.paddingBlock = '9px';
     return li;
   }));
@@ -247,12 +247,14 @@ function render() {
 
 // ---- Score sheet, rules and setup ----
 function drawSheet() {
-  const s = state, row = (label, get) => { const tr = el('tr'); tr.append(el('th', label), ...s.teams.map(t => el('td', get(t)))); return tr; };
-  const head = el('tr'); head.append(el('th', ''), ...s.teams.map(t => { const th = el('th'); th.append(el('span', t.name)); return th; }));
-  $('sheetTable').className = s.teams.length > 2 || s.teams.some(t => t.name.length > 11) ? 'narrow wide' : '';
-  $('sheetTable').replaceChildren(head, ...Game.ROUNDS.map((r, i) => row(r.name, t => i < s.round ? t.scores[i] : '–')), row('Total', t => t.scores.reduce((a, b) => a + b, 0)));
+  const s = state, sum = t => t.scores.reduce((a, b) => a + b, 0), top = Math.max(...s.teams.map(sum)), mine = s.players.find(p => p.id === s.me)?.team;
+  $('sheetTable').style.setProperty('--label', '84px');
+  sheetGrid('', s.teams.map(t => ({ name: t.name, me: t.id === mine, total: sum(t), lead: top > 0 && sum(t) === top })), Game.ROUNDS.map((r, i) => {
+    const best = Math.max(...s.teams.map(t => t.scores[i]));
+    return { label: r.name, cells: s.teams.map(t => i >= s.round ? { text: '·', mark: 'dim' } : { text: t.scores[i], mark: best && t.scores[i] === best ? 'best' : '' }) };
+  }));
 }
-$('openSheet').onclick = () => { drawSheet(); openPanel('sheet'); };
+$('openSheet').onclick = () => { openPanel('sheet'); drawSheet(); };   // open first, so names can be measured
 
 function drawRules() {
   const s = state, o = s.opts, r = ruleWriter(), paper = o.play === 'paper';

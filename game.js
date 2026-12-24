@@ -326,7 +326,9 @@ function view(room, me) {
     turn: t && {
       count: paper(room) ? t.count : t.got.length, empty: t.empty,
       got: room.phase === 'review' ? t.got.map(id => ({ id, text: text(id) })) : [],
-      missed: room.phase === 'review' && (mine || host) && !paper(room) ? [...new Set([...(t.back || []), t.word])].filter(id => id && !t.got.includes(id)).map(id => ({ id, text: text(id) })) : [],
+      // The word they ran out of time on stays secret, even from the host, unless it's marked as guessed. Only the
+      // clue giver's phone can mark it, and it doesn't spell the word out, since other people may be looking.
+      missed: room.phase === 'review' && mine && !paper(room) ? [...new Set([...(t.back || []), t.word])].filter(id => id && !t.got.includes(id)).map(id => ({ id, text: id === t.word ? null : text(id) })) : [],
     },
     slips: room.phase === 'print' && host ? room.words.map(w => w.text) : null,
     progress: room.round ? `round ${room.round} of ${ROUNDS.length}` : 'writing words',
