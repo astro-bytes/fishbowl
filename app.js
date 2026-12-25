@@ -9,7 +9,7 @@ const APP = {
   key: 'fishbowl', name: 'Fishbowl', least: 4, ordered: false,
   invite: 'Join our game of Fishbowl!',
   lastStep: 'Pick a team, then add your secret words.',
-  describe: o => `${{ own: 'Own phones', pass: "Pass the host's phone", paper: 'Paper bowl' }[o.play]}. ${o.turn}-second turns. ${o.words ? `${plural(o.words, 'word')} each` : 'As many words as you like'}, ${o.writing ? `${o.writing} seconds to write` : 'no writing timer'}.${o.repeats ? ' Repeats allowed.' : ''}`,
+  describe: o => `${{ own: 'Own phones', pass: "Pass the host's phone", paper: 'Paper bowl' }[o.play]}. ${o.turn}-second turns. ${o.words ? `${plural(o.words, 'word')} each` : 'As many words as you like'}, ${o.writing ? `${o.writing} seconds to write` : 'no writing timer'}.${o.repeats ? ' Repeats allowed.' : ''}${o.skips === false ? ' No skipping.' : ''}`,
   enterFor: id => { helping = id; drawTheirs(); openPanel('theirs'); },
 };
 
@@ -160,7 +160,7 @@ function drawTurn(s, me) {
   $('how').textContent = review ? (control ? (paper ? 'How many slips did they get?' : 'Tap to fix anything that was counted wrong.') : `Waiting for ${s.screen === s.host && s.screen !== s.up ? 'the host' : up?.name}…`) : round.how;
   $('wordBox').hidden = !(turn && control && !paper);
   if (!$('wordBox').hidden) $('wordBox').textContent = s.paused ? 'Paused' : s.word?.text || '';
-  $('gotIt').hidden = $('skip').hidden = !(turn && control && !paper);
+  $('gotIt').hidden = !(turn && control && !paper); $('skip').hidden = $('gotIt').hidden || s.opts.skips === false;
   $('gotIt').disabled = s.paused; $('skip').disabled = s.paused || s.inBowl < 2;
   $('begin').hidden = !(ready && control);
   $('begin').textContent = mine ? 'Start' : `Start ${up?.name}'s turn`;
@@ -274,7 +274,7 @@ function drawRules() {
   r.points([
     ['Time', `${o.turn} seconds.`],
     ['Each word your team guesses', '1 point.'],
-    ['Skipping', paper ? 'put the slip back and draw another.' : "is fine. The word goes back in the bowl."],
+    ['Skipping', o.skips === false ? "isn't allowed. Stay on your word until your team gets it or time runs out." : paper ? 'put the slip back and draw another.' : "is fine. The word goes back in the bowl."],
     ['Empty bowl', 'ends the round. If you had time left, you start the next round with it.'],
   ]);
   r.title('This game');
@@ -293,13 +293,13 @@ $('play').onchange = aboutPlay;
 for (const row of document.querySelectorAll('.quick')) row.onclick = e => { const b = e.target.closest('button'); if (b) $(row.dataset.for).value = b.dataset.value ?? b.textContent; };
 $('openSetup').onclick = () => {
   const o = state.opts;
-  $('play').value = o.play; $('turn').value = o.turn; $('words').value = o.words || ''; $('writing').value = o.writing || ''; $('teams').value = o.teams; $('pickBy').value = o.pick; $('repeats').checked = !!o.repeats;
+  $('play').value = o.play; $('turn').value = o.turn; $('words').value = o.words || ''; $('writing').value = o.writing || ''; $('teams').value = o.teams; $('pickBy').value = o.pick; $('repeats').checked = !!o.repeats; $('skips').checked = o.skips !== false;
   aboutPlay(); openPanel('setup');
 };
 $('setupForm').onsubmit = e => {
   e.preventDefault();
   const n = id => Number($(id).value.trim() || 0);
-  if (act('setup', { play: $('play').value, turn: n('turn'), words: n('words'), writing: n('writing'), teams: n('teams'), pick: $('pickBy').value, repeats: $('repeats').checked })) $('setup').close();
+  if (act('setup', { play: $('play').value, turn: n('turn'), words: n('words'), writing: n('writing'), teams: n('teams'), pick: $('pickBy').value, repeats: $('repeats').checked, skips: $('skips').checked })) $('setup').close();
 };
 
 boot();

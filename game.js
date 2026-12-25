@@ -1,3 +1,4 @@
+const VERSION = '11, Dec 24, 2026';   // set when publishing
 // Rules, teams and timing. This runs on the host's phone, which is the only copy of the game that counts.
 const Game = (() => {
 const MAX_PLAYERS = 40, MAX_WORDS = 400, LONGEST_WORD = 40;
@@ -5,10 +6,10 @@ const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
 const TEAM_NAMES = ['Goldfish', 'Pufferfish', 'Clownfish', 'Swordfish', 'Catfish', 'Jellyfish'];
 const ROUNDS = [
   { name: 'Describe it', how: "Say anything except the word itself, or any part of it." },
-  { name: 'One word', how: 'Say just one word as your clue. You can repeat it.' },
   { name: 'Charades', how: 'Act it out. No talking or sounds.' },
+  { name: 'One word', how: 'Say just one word as your clue. You can repeat it.' },
 ];
-const DEFAULTS = { play: 'own', turn: 45, words: 0, writing: 60, teams: 2, pick: 'self', repeats: false };
+const DEFAULTS = { play: 'own', turn: 45, words: 0, writing: 60, teams: 2, pick: 'self', repeats: false, skips: true };
 const KEEP_GOING = 3000;   // less leftover time than this isn't worth carrying into the next round
 
 class GameError extends Error {}
@@ -148,7 +149,7 @@ const actions = {
       writing: whole(body.writing, 0, 900, 'Writing time can be up to 900 seconds.'),
       teams: whole(body.teams, 2, TEAM_NAMES.length, 'Pick 2 to 6 teams.'),
       pick: ['self', 'host', 'shuffle'].includes(body.pick) ? body.pick : 'self',
-      repeats: body.repeats === true,
+      repeats: body.repeats === true, skips: body.skips !== false,
     };
     setTeams(room, room.opts.teams);
     if (room.opts.pick === 'shuffle') for (const p of room.players) if (!p.team) p.team = smallest(room).id;
@@ -227,6 +228,7 @@ const actions = {
   skip(room, me, body) {
     need(room.phase === 'turn' && !room.turn.paused && body.word === room.turn.word, 'Too late for that word.');
     mayRun(room, me);
+    need(room.opts.skips !== false, 'The host turned skipping off.');
     need(room.bowl.length > 1, 'This is the last word in the bowl.');
     room.turn.skipped.push(room.turn.word);
     draw(room);

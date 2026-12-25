@@ -1,8 +1,8 @@
 # Fishbowl
 
-The party guessing game: everyone adds secret words, then teams describe them, say one word and act them out. Your phones are the bowl, the timer and the scoreboard.
+The party guessing game: everyone adds secret words, then teams describe them, act them out and say just one word. Your phones are the bowl, the timer and the scoreboard.
 
-Players add secret words, then teams describe them, say one word and act them out. The host picks the timing, word limits, teams, and whether to use everyone's phones, pass one phone or print a paper bowl.
+Players add secret words, then teams describe them, act them out and say just one word. The host picks the timing, word limits, teams, and whether to use everyone's phones, pass one phone or print a paper bowl.
 
 The host's phone runs the game and saves it. Other phones connect straight to it using WebRTC. PeerJS's free public server introduces them, so everyone needs internet to load the page and join.
 
