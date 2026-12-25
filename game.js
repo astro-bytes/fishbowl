@@ -38,9 +38,10 @@ function join(room, rawName, noPhone = false) {
   const name = tidy(rawName, 16);
   need(name, 'Enter your name first.');
   const twin = room.players.find(p => same(p.name, name));
-  // Someone whose phone lost its place can get back in by typing the same name.
-  if (twin && !noPhone && !twin.online && twin.id !== room.host) { twin.token = newId(); return twin; }
-  need(!twin, 'Someone already has that name.');
+  // Someone whose phone lost its place, or who was playing without one, can get in by typing the same name.
+  if (twin && !noPhone && (twin.noPhone || !twin.online) && twin.id !== room.host) { twin.noPhone = false; twin.token = newId(); return twin; }
+  need(!twin || !noPhone, `${twin?.name} is already in the game. They can get back in on their own phone.`);
+  need(!twin, `${twin?.name} is already playing. If that's you, close your other tab and try again. If not, pick another name.`);
   need(room.players.length < MAX_PLAYERS, 'This game is full.');
   need(room.phase !== 'over', 'This game is over. Join the next one.');
   const player = { id: newId(), token: newId(), name, online: true, noPhone, team: null, ready: false };
