@@ -37,6 +37,7 @@ function drawPlayers(s) {
   const person = p => {
     const note = p.id === s.host ? 'Host' : !p.online ? 'Offline' : p.noPhone ? 'No phone' : '', b = el(host ? 'button' : 'div', null, host ? 'person' : 'name');
     b.append(el('span', nameOf(s, p), 'name'), el('span', host ? note : note ? ` (${note.toLowerCase()})` : ''));
+    b.dataset.face = p.id;
     if (host) { b.dataset.person = p.id; b.setAttribute('aria-pressed', moving === p.id); }
     return b;
   };
@@ -57,12 +58,12 @@ function drawPlayers(s) {
     } else if (s.phase === 'write') {
       for (const p of list) {
         const row = el('div', `${nameOf(s, p)}: ${p.count}${p.ready ? ' ✓' : ''}${p.online ? '' : ' (offline)'}`, 'name');
-        box.append(row);
+        row.dataset.face = p.id; box.append(row);
         if (host && p.noPhone) { const b = el('button', 'Add words'); b.dataset.enter = p.id; b.setAttribute('aria-label', `Add words for ${p.name}`); box.append(b); }
       }
     } else {
       const names = el('div', null, 'name');
-      list.forEach((p, i) => names.append(i ? ', ' : '', el('span', nameOf(s, p), playing(s) && p.id === s.up ? 'up' : '')));
+      list.forEach((p, i) => { const who = el('span', nameOf(s, p), playing(s) && p.id === s.up ? 'up' : ''); who.dataset.face = p.id; names.append(i ? ', ' : '', who); });
       box.append(names);
     }
     out.push(box);
