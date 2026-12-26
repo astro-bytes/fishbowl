@@ -84,7 +84,7 @@
 <main>
   <section id="home">
     <h1>Fishbowl</h1>
-    <p>Fill the bowl with secret words. Describe them, act them out, then say just one word.</p>
+    <p>Describe it, act it out, then say just one word.</p>
     <button id="resume" class="gold" hidden>Resume your game</button>
     <button id="rejoin" class="gold" hidden></button>
     <label for="name">Your name</label>
@@ -96,10 +96,9 @@
         <button class="gold">Join game</button>
       </div>
     </form>
-    <form id="createForm" class="box">
-      <h2 style="margin-top:0">Or start a new game</h2>
-      <p style="margin:0">You'll be the host and pick the setup next. You can play too. The game runs on this phone, so keep this page open.</p>
-      <button style="margin-top:16px">Create game</button>
+    <form id="createForm">
+      <button>Create game</button>
+      <p class="tip">Hosting? Keep this page open while you play.</p>
     </form>
     <div class="links"><button class="link openHelp">How to host and play</button><button id="openHistory" class="link" hidden>Past games</button></div>
     <details class="about">
@@ -119,7 +118,7 @@
   <section id="history" hidden>
     <div class="bar"><button id="closeHistory" aria-label="Close past games">✕</button><h1>Past games</h1></div>
     <div id="pastList"></div>
-    <p style="margin-top:14px;color:var(--soft)">Saved only on this phone, in this browser. Up to 30 games are kept.</p>
+    <p style="margin-top:14px;color:var(--soft)">Saved only on this phone.</p>
   </section>
 
   <header id="bar" hidden>
@@ -131,7 +130,7 @@
   <section id="lobby" hidden>
     <div id="invite" class="box">
       <div id="qr"></div>
-      <div><p>To join, scan this or go to <b id="addr"></b></p><div id="code"></div></div>
+      <div><p>Scan or go to <b id="addr"></b></p><div id="code"></div></div>
     </div>
     <div class="row"><button id="share">Share invite</button><button id="start" class="gold">Start game</button></div>
     <p id="setupLine"></p>
@@ -165,7 +164,7 @@
       <button id="empty" class="gold big">The bowl is empty</button>
       <div id="turnRow" class="row"><button id="skip">Skip</button><button id="pause"></button></div>
       <div id="countRow"><button id="fewer" aria-label="One fewer">−</button><b id="slipCount"></b><button id="more" aria-label="One more">+</button></div>
-      <label id="emptyBox" class="check"><input type="checkbox" id="isEmpty"><span>The bowl is empty<small>This ends the round</small></span></label>
+      <label id="emptyBox" class="check"><input type="checkbox" id="isEmpty"><span>The bowl is empty</span></label>
       <ul id="gotList" class="words"></ul>
       <button id="commit" class="gold big" style="margin-top:8px"></button>
       <button id="pass" class="link">Let a teammate go instead</button>
@@ -176,12 +175,11 @@
   <section id="table" hidden>
     <div class="listHead"><h2 id="listTitle">Players</h2><span id="tally"></span></div>
     <ol id="players"></ol>
-    <p id="editHint" style="margin-top:10px" hidden>Tap a name to move them to another team or take them out.</p>
+    <p id="editHint" style="margin-top:10px" hidden>Tap a name to move or remove them.</p>
 
     <form id="addForm" hidden>
       <label for="addName">Add someone without a phone</label>
       <div class="row"><input id="addName" maxlength="16" autocomplete="off" placeholder="Their name"><button>Add</button></div>
-      <p style="margin-top:8px">They can guess and use this phone when it's their turn.</p>
     </form>
     <button id="done" class="gold" hidden>Done</button>
     <div class="links">
@@ -239,8 +237,8 @@
     <label for="words">Words each</label>
     <input id="words" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="No limit">
     <div class="quick" data-for="words"><button type="button">3</button><button type="button">5</button><button type="button" data-value="">No limit</button></div>
-    <label class="check" style="margin-top:12px"><input type="checkbox" id="repeats"><span>Allow repeats<small>If two people write the same word, both go in</small></span></label>
-    <label class="check" style="margin-top:12px"><input type="checkbox" id="skips"><span>Allow skipping<small>Put a hard word back and draw another</small></span></label>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="repeats"><span>Allow repeats</span></label>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="skips"><span>Allow skipping</span></label>
     <label for="writing">Seconds to write words</label>
     <input id="writing" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="No limit">
     <div class="quick" data-for="writing"><button type="button">60</button><button type="button">120</button><button type="button" data-value="">No limit</button></div>
