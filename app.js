@@ -22,6 +22,14 @@ const playing = s => ['ready', 'turn', 'review'].includes(s.phase);
 const clockText = ms => { const n = Math.ceil(ms / 1000); return n >= 60 ? `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` : String(n); };
 
 // ---- Teams ----
+// One person on a team: their avatar, name, and a short note under it.
+function mate(s, p, note, tag = 'div') {
+  const row = el(tag, null, tag === 'button' ? 'mate person' : 'mate'), who = el('span', nameOf(s, p), 'who');
+  if (note) who.append(el('small', note));
+  row.append(who); row.dataset.face = p.id;
+  return row;
+}
+const PENCIL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>';
 function drawPlayers(s) {
   const host = s.host === s.me, lobby = s.phase === 'lobby', sorting = lobby || editing, me = s.players.find(p => p.id === s.me), out = [];
   if (moving && (!sorting || !host || !s.players.some(p => p.id === moving))) moving = null;
@@ -35,9 +43,7 @@ function drawPlayers(s) {
     out.push(box);
   }
   const person = p => {
-    const note = p.id === s.host ? 'Host' : !p.online ? 'Offline' : p.noPhone ? 'No phone' : '', b = el(host ? 'button' : 'div', null, host ? 'person' : 'name');
-    b.append(el('span', nameOf(s, p), 'name'), el('span', host ? note : note ? ` (${note.toLowerCase()})` : ''));
-    b.dataset.face = p.id;
+    const b = mate(s, p, p.id === s.host ? 'Host' : !p.online ? 'Offline' : p.noPhone ? 'No phone' : '', host ? 'button' : 'div');
     if (host) { b.dataset.person = p.id; b.setAttribute('aria-pressed', moving === p.id); }
     return b;
   };
@@ -48,23 +54,20 @@ function drawPlayers(s) {
     const box = el('li', null, `team${mine ? ' mine' : ''}${gold ? ' done' : ''}`), top = el('div', null, 'top');
     top.append(el('span', team.name, 'n'));
     if (!sorting && s.phase !== 'write') top.append(el('b', team.score));
+    if (sorting && !moving && (host || mine)) { const b = el('button', null, 'rename'); b.innerHTML = PENCIL; b.dataset.rename = team.id; b.setAttribute('aria-label', `Rename ${team.name}`); top.append(b); }
     box.append(top);
     if (sorting) {
       if (moving) { if (!list.some(p => p.id === moving)) { const b = el('button', 'Move here', 'gold'); b.dataset.moveTo = team.id; box.append(b); } }
       else if (lobby && s.opts.pick === 'self' && !mine) { const b = el('button', 'Join', 'gold'); b.dataset.joinTeam = team.id; b.setAttribute('aria-label', `Join ${team.name}`); box.append(b); }
       box.append(...list.map(person));
       if (!list.length) box.append(el('span', 'Nobody yet'));
-      if (!moving && (host || mine)) { const b = el('button', 'Rename', 'link'); b.dataset.rename = team.id; b.setAttribute('aria-label', `Rename ${team.name}`); box.append(b); }
     } else if (s.phase === 'write') {
       for (const p of list) {
-        const row = el('div', `${nameOf(s, p)}: ${p.count}${p.ready ? ' ✓' : ''}${p.online ? '' : ' (offline)'}`, 'name');
-        row.dataset.face = p.id; box.append(row);
+        const row = mate(s, p, !p.online ? 'Offline' : p.ready ? 'Done' : 'Writing'); row.append(el('b', p.count, p.ready ? 'ready' : '')); box.append(row);
         if (host && p.noPhone) { const b = el('button', 'Add words'); b.dataset.enter = p.id; b.setAttribute('aria-label', `Add words for ${p.name}`); box.append(b); }
       }
     } else {
-      const names = el('div', null, 'name');
-      list.forEach((p, i) => { const who = el('span', nameOf(s, p), playing(s) && p.id === s.up ? 'up' : ''); who.dataset.face = p.id; names.append(i ? ', ' : '', who); });
-      box.append(names);
+      for (const p of list) { const isUp = playing(s) && p.id === s.up, row = mate(s, p, isUp ? 'Up now' : p.online ? '' : 'Offline'); if (isUp) row.classList.add('up'); box.append(row); }
     }
     out.push(box);
   }
@@ -233,9 +236,10 @@ function render() {
   if ($('sheet').open) drawSheet();
   if ($('theirs').open) { if (s.phase === 'write' && s.players.some(p => p.id === helping)) drawTheirs(); else $('theirs').close(); }
   if ($('rename').open && !s.teams.some(t => t.id === renaming)) $('rename').close();
-  const title = s.phase === 'write' ? 'Add your words' : s.phase === 'print' ? 'Paper bowl' : s.phase === 'over' ? 'Final scores' : `${s.round}: ${Game.ROUNDS[s.round - 1]?.name}`;
+  const title = s.phase === 'write' ? 'Add your words' : s.phase === 'print' ? 'Paper bowl' : s.phase === 'over' ? 'Final scores' : Game.ROUNDS[s.round - 1]?.name;
+  const sub = s.round && !['write', 'print', 'over'].includes(s.phase) ? `Round ${s.round} of ${Game.ROUNDS.length}` : '';
   $('shuffle').hidden = !(host && s.phase === 'lobby');
-  if (!drawShell(s, { title, undo: host && s.canUndo && ['ready', 'over'].includes(s.phase), sheet: s.round > 0 && s.phase !== 'print' })) return;
+  if (!drawShell(s, { title, sub, undo: host && s.canUndo && ['ready', 'over'].includes(s.phase), sheet: s.round > 0 && s.phase !== 'print' })) return;
   $('write').hidden = s.phase !== 'write'; $('print').hidden = s.phase !== 'print'; $('playing').hidden = !playing(s);
   if (s.phase === 'write') { drawWrite(s, me, host); if (s.left != null) $('writeClock').textContent = clockText(s.left); }
   if (s.phase === 'print') {
