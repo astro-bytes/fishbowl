@@ -1,4 +1,4 @@
-const VERSION = '16, Dec 26, 2026';   // set when publishing
+const VERSION = '17, Dec 26, 2026';   // set when publishing
 // Rules, teams and timing. This runs on the host's phone, which is the only copy of the game that counts.
 const Game = (() => {
 const MAX_PLAYERS = 40, MAX_WORDS = 400, LONGEST_WORD = 40;
@@ -114,7 +114,7 @@ function startPlaying(room) {
   const seen = new Set();
   if (!room.opts.repeats) room.words = room.words.filter(w => { const k = w.text.toLowerCase(); return !seen.has(k) && seen.add(k); });
   need(room.words.length >= 2, 'Add a few more words first.');
-  room.writeEnds = 0;
+  room.writeEnds = 0; room.writeLeft = null;
   room.phase = paper(room) ? 'print' : 'ready';
   room.round = 1; room.bowl = room.words.map(w => w.id); room.side = 0;
   pickUp(room);
@@ -233,10 +233,17 @@ const actions = {
     room.turn.skipped.push(room.turn.word);
     draw(room);
   },
-  pause(room, me) {
+  // Anyone can stop the clock, and anyone can start it again.
+  pause(room, me, body) {
+    if (room.phase === 'write') {
+      if (body.on === (room.writeLeft != null)) return;       // two people tapped at once
+      if (body.on) { need(room.writeEnds, 'The clock has stopped.'); room.writeLeft = Math.max(0, room.writeEnds - Date.now()); room.writeEnds = 0; }
+      else { room.writeEnds = Date.now() + room.writeLeft; room.writeLeft = null; }
+      return;
+    }
     need(room.phase === 'turn', 'The clock has stopped.');
-    mayRun(room, me);
     const t = room.turn;
+    if (body.on === t.paused) return;
     if (t.paused) Object.assign(t, { paused: false, ends: Date.now() + t.left });
     else Object.assign(t, { paused: true, left: Math.max(0, t.ends - Date.now()) });
   },
@@ -326,8 +333,8 @@ function view(room, me) {
   return {
     gameId: room.gameId, code: room.code, phase: room.phase, opts: room.opts, me: me.id, host: room.host, round: room.round, up: room.up,
     screen: room.up ? screen(room) : null, carry: room.carry, total: room.words.length, inBowl: room.bowl.length, canUndo: !!room.before,
-    left: room.phase === 'turn' ? (t.paused ? t.left : Math.max(0, t.ends - now)) : room.phase === 'write' && room.writeEnds ? Math.max(0, room.writeEnds - now) : null,
-    paused: !!t?.paused, word: room.phase === 'turn' && mine && !t.paused ? { id: t.word, text: text(t.word) } : null,
+    left: room.phase === 'turn' ? (t.paused ? t.left : Math.max(0, t.ends - now)) : room.phase === 'write' ? room.writeLeft ?? (room.writeEnds ? Math.max(0, room.writeEnds - now) : null) : null,
+    paused: room.phase === 'write' ? room.writeLeft != null : room.phase === 'turn' && t.paused, word: room.phase === 'turn' && mine && !t.paused ? { id: t.word, text: text(t.word) } : null,
     turn: t && {
       count: paper(room) ? t.count : t.got.length, empty: t.empty,
       got: room.phase === 'review' ? t.got.map(id => ({ id, text: text(id) })) : [],

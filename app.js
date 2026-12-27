@@ -64,7 +64,7 @@ function drawPlayers(s) {
     } else if (s.phase === 'write') {
       for (const p of list) {
         const row = mate(s, p, !p.online ? 'Offline' : p.ready ? 'Done' : 'Writing'); row.append(el('b', p.count, p.ready ? 'ready' : '')); box.append(row);
-        if (host && p.noPhone) { const b = el('button', 'Add words'); b.dataset.enter = p.id; b.setAttribute('aria-label', `Add words for ${p.name}`); box.append(b); }
+        if (canActFor(s, p)) { const b = el('button', 'Add words'); b.dataset.enter = p.id; b.setAttribute('aria-label', `Add words for ${p.name}`); box.append(b); }
       }
     } else {
       for (const p of list) { const isUp = playing(s) && p.id === s.up, row = mate(s, p, isUp ? 'Up now' : p.online ? '' : 'Offline'); if (isUp) row.classList.add('up'); box.append(row); }
@@ -159,18 +159,17 @@ function drawTurn(s, me) {
   if (review && paper) $('clock').textContent = s.turn.empty ? 'Empty!' : 'Time!';
   $('clock').style.fontSize = review ? '34px' : '';
   $('who').textContent = ready ? `${mine ? "You're" : `${up?.name} is`} up for ${team?.name}${s.carry ? ', with leftover time' : ''}`
-    : turn ? s.paused ? 'Paused' : control && !mine ? `${up?.name} gives clues` : mine ? 'Give clues!' : teammate ? `Guess! ${up?.name} is giving clues` : `${up?.name} is giving clues for ${team?.name}`
+    : turn ? control && !mine ? `${up?.name} gives clues` : mine ? 'Give clues!' : teammate ? `Guess! ${up?.name} is giving clues` : `${up?.name} is giving clues for ${team?.name}`
     : `${who} got ${s.turn.count} for ${team?.name}`;
   $('how').textContent = review ? (control ? (paper ? 'How many slips did they get?' : 'Tap to fix anything that was counted wrong.') : `Waiting for ${s.screen === s.host && s.screen !== s.up ? 'the host' : up?.name}…`) : round.how;
   $('wordBox').hidden = !(turn && control && !paper);
-  if (!$('wordBox').hidden) $('wordBox').textContent = s.paused ? 'Paused' : s.word?.text || '';
+  if (!$('wordBox').hidden) $('wordBox').textContent = s.word?.text || '';
   $('gotIt').hidden = !(turn && control && !paper); $('skip').hidden = $('gotIt').hidden || s.opts.skips === false;
-  $('gotIt').disabled = s.paused; $('skip').disabled = s.paused || s.inBowl < 2;
+  $('skip').disabled = s.inBowl < 2;
   $('begin').hidden = !(ready && control);
   $('begin').textContent = mine ? 'Start' : `Start ${up?.name}'s turn`;
   $('empty').hidden = !(turn && control && paper);
-  $('turnRow').hidden = !(turn && control);
-  $('pause').textContent = s.paused ? 'Resume' : 'Pause';
+  $('turnRow').hidden = $('skip').hidden;
   $('countRow').hidden = $('emptyBox').hidden = !(review && control && paper);
   if (review && paper) { $('slipCount').textContent = s.turn.count; $('isEmpty').checked = s.turn.empty; $('fewer').disabled = s.turn.count < 1; }
   $('commit').hidden = !(review && control);
@@ -189,7 +188,6 @@ function drawTurn(s, me) {
 $('begin').onclick = () => act('begin');
 $('gotIt').onclick = () => { if (state.word) act('got', { word: state.word.id }); };
 $('skip').onclick = () => { if (state.word) act('skip', { word: state.word.id }); };
-$('pause').onclick = () => act('pause');
 $('empty').onclick = () => act('empty');
 $('fewer').onclick = () => act('count', { count: state.turn.count - 1 });
 $('more').onclick = () => act('count', { count: state.turn.count + 1 });
